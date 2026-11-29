@@ -15,62 +15,40 @@ class AssistantLauncher(private val context: Context) {
 
     private val tag = "AssistantLauncher"
 
-    /**
-     * Launches the voice assistant (Google Assistant or Gemini).
-     * Specifically triggers the listening / interactive voice overlay rather than opening the Google web app.
-     */
-    fun launchAssistant(preferGeminiApp: Boolean = true): AssistantLaunchResult {
-        Log.d(tag, "Launching voice assistant (preferGeminiApp=$preferGeminiApp)...")
-
-        // 1. If Gemini app is installed, open it directly
-        if (preferGeminiApp) {
-            try {
-                val geminiIntent = context.packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")
-                if (geminiIntent != null) {
-                    geminiIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                    context.startActivity(geminiIntent)
-                    Log.d(tag, "Launched Gemini app directly (com.google.android.apps.bard)")
-                    return AssistantLaunchResult.Success
-                }
-            } catch (e: Exception) {
-                Log.w(tag, "Gemini app direct launch failed: ${e.message}")
-            }
-        }
-
-        // 2. Trigger Android Voice Assist Intent (summons the floating voice overlay)
-        val voiceIntents = listOf(
-            // Direct Google Assistant voice overlay
-            Intent("android.intent.action.VOICE_ASSIST").apply {
-                setPackage("com.google.android.googlequicksearchbox")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            },
-            // Generic VOICE_ASSIST
-            Intent("android.intent.action.VOICE_ASSIST").apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            },
-            // System Default ACTION_VOICE_COMMAND
-            Intent(Intent.ACTION_VOICE_COMMAND).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            },
-            // System ACTION_ASSIST
-            Intent(Intent.ACTION_ASSIST).apply {
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-            }
+    /** Requests a voice command before falling back to the Gemini app. */
+    fun launchAssistant(): AssistantLaunchResult {
+        val intents = listOf(
+            Intent(Intent.ACTION_VOICE_COMMAND),
+            Intent("android.intent.action.VOICE_ASSIST").setPackage("com.google.android.googlequicksearchbox"),
+            Intent("android.intent.action.VOICE_ASSIST"),
+            Intent(Intent.ACTION_ASSIST)
         )
 
-        for (intent in voiceIntents) {
-            try {
-                context.startActivity(intent)
-                Log.d(tag, "Successfully launched assistant via: ${intent.action}")
-                return AssistantLaunchResult.Success
-            } catch (e: Exception) {
-                Log.d(tag, "Intent failed (${intent.action}): ${e.message}")
-            }
+        for (intent in intents) {
+            if (tryLaunch(intent)) return AssistantLaunchResult.Success
+        }
+
+        val geminiIntent = context.packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")
+        if (geminiIntent != null && tryLaunch(geminiIntent)) {
+            return AssistantLaunchResult.Success
         }
 
         Log.e(tag, "No voice assistant could be launched.")
         return AssistantLaunchResult.NoAssistantConfigured
     }
+
+    private fun tryLaunch(intent: Intent): Boolean {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return try {
+            context.startActivity(intent)
+            Log.d(tag, "Assistant launch requested via ${intent.action}")
+            true
+        } catch (e: Exception) {
+            Log.d(tag, "Assistant launch failed via ${intent.action}: ${e.message}")
+            false
+        }
+    }
+
 
     /**
      * Opens Android System Settings directly to the Default Digital Assistant page.
