@@ -3,7 +3,13 @@ package com.ahmer.airassistant.ui
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -38,6 +44,10 @@ fun SettingsScreen(
     settingsRepository: SettingsRepository
 ) {
     val context = LocalContext.current
+    var canDisplayOverApps by remember(context) { mutableStateOf(Settings.canDrawOverlays(context)) }
+    val overlaySettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
+        canDisplayOverApps = Settings.canDrawOverlays(context)
+    }
     val coroutineScope = rememberCoroutineScope()
     val audioManagerHelper = remember { AudioManagerHelper(context) }
     val userSettings by settingsRepository.userSettingsFlow.collectAsState(initial = UserSettings())
@@ -121,6 +131,35 @@ fun SettingsScreen(
                     Icon(Icons.Default.Settings, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(modifier = Modifier.width(8.dp))
                     Text("Configure Default Assistant in Settings", fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+
+        item {
+            M3Card {
+                Text("Display over other apps", style = MaterialTheme.typography.titleMedium)
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    if (canDisplayOverApps) {
+                        "Allowed. Double-tap to request the assistant while AirAssistant is in the background."
+                    } else {
+                        "Optional. Allow AirAssistant to request the assistant when you double-tap in the background."
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedButton(onClick = {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        Uri.fromParts("package", context.packageName, null)
+                    )
+                    try {
+                        overlaySettings.launch(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(context, "Display over other apps settings are unavailable", Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Text("Manage permission")
                 }
             }
         }
