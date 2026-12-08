@@ -162,7 +162,15 @@ class AirAssistantService : Service() {
                     }
                     if (keyEvent != null) {
                         Log.d(tag, "MediaSession.Callback key: $keyEvent")
-                        return gestureDetector.processKeyEvent(keyEvent)
+                        val handled = gestureDetector.processKeyEvent(keyEvent)
+                        // Android can translate an unhandled media key down into a transport
+                        // callback. Handle the raw pair here so it reaches the detector once.
+                        return when (keyEvent.keyCode) {
+                            KeyEvent.KEYCODE_MEDIA_NEXT, KeyEvent.KEYCODE_MEDIA_PREVIOUS,
+                            KeyEvent.KEYCODE_MEDIA_PLAY, KeyEvent.KEYCODE_MEDIA_PAUSE,
+                            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_HEADSETHOOK -> true
+                            else -> handled
+                        }
                     }
                     return super.onMediaButtonEvent(mediaButtonEvent)
                 }

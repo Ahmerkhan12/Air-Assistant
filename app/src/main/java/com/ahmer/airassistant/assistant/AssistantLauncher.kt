@@ -1,5 +1,6 @@
 package com.ahmer.airassistant.assistant
 
+import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -15,41 +16,22 @@ class AssistantLauncher(private val context: Context) {
 
     private val tag = "AssistantLauncher"
 
-    /** Requests a voice command before falling back to the Gemini app. */
     fun launchAssistant(): AssistantLaunchResult {
-        val intents = listOf(
-            Intent(Intent.ACTION_VOICE_COMMAND),
-            Intent("android.intent.action.VOICE_ASSIST").setPackage("com.google.android.googlequicksearchbox"),
-            Intent("android.intent.action.VOICE_ASSIST"),
-            Intent(Intent.ACTION_ASSIST)
-        )
-
-        for (intent in intents) {
-            if (tryLaunch(intent)) return AssistantLaunchResult.Success
-        }
-
-        val geminiIntent = context.packageManager.getLaunchIntentForPackage("com.google.android.apps.bard")
-        if (geminiIntent != null && tryLaunch(geminiIntent)) {
-            return AssistantLaunchResult.Success
-        }
-
-        Log.e(tag, "No voice assistant could be launched.")
-        return AssistantLaunchResult.NoAssistantConfigured
-    }
-
-    private fun tryLaunch(intent: Intent): Boolean {
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return try {
-            context.startActivity(intent)
-            Log.d(tag, "Assistant launch requested via ${intent.action}")
-            true
-        } catch (e: Exception) {
-            Log.d(tag, "Assistant launch failed via ${intent.action}: ${e.message}")
-            false
+            if (context is Activity) {
+                if (!context.showAssist(null)) {
+                    return AssistantLaunchResult.Failure("Android declined the assistant request.")
+                }
+            } else {
+                context.startActivity(Intent(context, AssistantRequestActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            }
+            AssistantLaunchResult.Success
+        } catch (e: RuntimeException) {
+            Log.w(tag, "Assistant request failed", e)
+            AssistantLaunchResult.Failure("Could not request the default assistant.")
         }
     }
-
-
     /**
      * Opens Android System Settings directly to the Default Digital Assistant page.
      */
@@ -80,3 +62,4 @@ class AssistantLauncher(private val context: Context) {
         } catch (ignored: Exception) {}
     }
 }
+
