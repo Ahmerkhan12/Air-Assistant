@@ -3,7 +3,7 @@ package com.ahmer.airassistant.ui.theme
 import androidx.compose.ui.graphics.Color
 
 // Primary - Deep Tech Sky
-val PrimaryLight = Color(0xFF0284C7)
+val PrimaryLight = Color(0xFF195AA6)
 val OnPrimaryLight = Color(0xFFFFFFFF)
 val PrimaryContainerLight = Color(0xFFE0F2FE)
 val OnPrimaryContainerLight = Color(0xFF0369A1)
@@ -55,9 +55,9 @@ val SurfaceLight = Color(0xFFFFFFFF)
 val SurfaceVariantLight = Color(0xFFF1F5F9)
 val SurfaceContainerLowestLight = Color(0xFFFFFFFF)
 val SurfaceContainerLowLight = Color(0xFFF8FAFC)
-val SurfaceContainerLight = Color(0xFFF1F5F9)
-val SurfaceContainerHighLight = Color(0xFFE2E8F0)
-val SurfaceContainerHighestLight = Color(0xFFCBD5E1)
+val SurfaceContainerLight = Color(0xFFFFFFFF)
+val SurfaceContainerHighLight = Color(0xFFF1F5F9)
+val SurfaceContainerHighestLight = Color(0xFFE2E8F0)
 val OnSurfaceLight = Color(0xFF0F172A)
 val OnSurfaceVariantLight = Color(0xFF475569)
 val OutlineLight = Color(0xFF94A3B8)

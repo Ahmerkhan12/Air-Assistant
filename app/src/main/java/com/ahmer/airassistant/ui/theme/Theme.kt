@@ -1,7 +1,6 @@
 package com.ahmer.airassistant.ui.theme
 
 import android.os.Build
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -47,14 +46,14 @@ private val LightColorScheme = lightColorScheme(
     onPrimary = OnPrimaryLight,
     primaryContainer = PrimaryContainerLight,
     onPrimaryContainer = OnPrimaryContainerLight,
-    secondary = SecondaryLight,
-    onSecondary = OnSecondaryLight,
-    secondaryContainer = SecondaryContainerLight,
-    onSecondaryContainer = OnSecondaryContainerLight,
-    tertiary = TertiaryLight,
-    onTertiary = OnTertiaryLight,
-    tertiaryContainer = TertiaryContainerLight,
-    onTertiaryContainer = OnTertiaryContainerLight,
+    secondary = PrimaryLight,
+    onSecondary = OnPrimaryLight,
+    secondaryContainer = PrimaryContainerLight,
+    onSecondaryContainer = OnPrimaryContainerLight,
+    tertiary = PrimaryLight,
+    onTertiary = OnPrimaryLight,
+    tertiaryContainer = PrimaryContainerLight,
+    onTertiaryContainer = OnPrimaryContainerLight,
     background = BackgroundLight,
     onBackground = OnSurfaceLight,
     surface = SurfaceLight,
@@ -74,7 +73,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun AirAssistantTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = false,
     dynamicColor: Boolean = false, // Default to our cohesive brand palette for visual consistency
     content: @Composable () -> Unit
 ) {

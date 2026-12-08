@@ -1,15 +1,19 @@
 package com.ahmer.airassistant.ui
 
 import android.content.ClipData
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -28,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ahmer.airassistant.assistant.AssistantLauncher
+import com.ahmer.airassistant.assistant.WakePhraseService
 import com.ahmer.airassistant.audio.AirPodsChirpPlayer
 import com.ahmer.airassistant.audio.ChirpTarget
 import com.ahmer.airassistant.audio.AudioManagerHelper
@@ -44,6 +49,10 @@ fun SettingsScreen(
     settingsRepository: SettingsRepository
 ) {
     val context = LocalContext.current
+    val wakeServiceIntent = remember(context) { Intent(context, WakePhraseService::class.java) }
+    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) WakePhraseService.start(context)
+    }
     var canDisplayOverApps by remember(context) { mutableStateOf(Settings.canDrawOverlays(context)) }
     val overlaySettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         canDisplayOverApps = Settings.canDrawOverlays(context)
@@ -160,6 +169,36 @@ fun SettingsScreen(
                     }
                 }) {
                     Text("Manage permission")
+                }
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            item {
+                M3Card {
+                    Text("Hey Google voice test", style = MaterialTheme.typography.titleMedium)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        "Listens on your AirPods for up to one minute using on-device speech recognition. " +
+                            "Say “Hey Google,” then wait for Gemini before speaking your command.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = {
+                            if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO)
+                                == PackageManager.PERMISSION_GRANTED
+                            ) {
+                                WakePhraseService.start(context)
+                            } else {
+                                microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
+                            }
+                        }) {
+                            Text("Start voice test")
+                        }
+                        TextButton(onClick = { context.stopService(wakeServiceIntent) }) {
+                            Text("Stop")
+                        }
+                    }
                 }
             }
         }

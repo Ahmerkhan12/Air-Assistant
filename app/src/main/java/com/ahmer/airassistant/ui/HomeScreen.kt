@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -34,7 +35,6 @@ import com.ahmer.airassistant.assistant.AssistantLauncher
 import com.ahmer.airassistant.bluetooth.AirBluetoothManager
 import com.ahmer.airassistant.bluetooth.BluetoothDeviceInfo
 import com.ahmer.airassistant.bluetooth.BluetoothState
-import com.ahmer.airassistant.gesture.AirAccessibilityService
 import com.ahmer.airassistant.gesture.AirAssistantService
 import com.ahmer.airassistant.gesture.MediaButtonEvent
 import com.ahmer.airassistant.bluetooth.AirPodsBatteryInfo
@@ -61,6 +61,7 @@ fun HomeScreen(
     onRequestPermissions: () -> Unit
 ) {
     val context = LocalContext.current
+    var showEventLog by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     val bluetoothState by bluetoothManager.bluetoothState.collectAsState()
@@ -87,7 +88,7 @@ fun HomeScreen(
         modifier = Modifier
             .fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Permission Missing Warning
         if (!bluetoothState.hasConnectPermission) {
@@ -152,14 +153,6 @@ fun HomeScreen(
             )
         }
 
-        // Section 2: Key Interceptor (Accessibility Status Banner)
-        item {
-            AccessibilityBanner(
-                context = context,
-                onOpenSettings = { assistantLauncher.openAccessibilitySettings() }
-            )
-        }
-
         // Section 3: Service & Gesture Configuration
         item {
             ServiceAndGestureCard(
@@ -181,9 +174,7 @@ fun HomeScreen(
             AssistantHeroCard(
                 onLaunch = {
                     when (val result = assistantLauncher.launchAssistant()) {
-                        is AssistantLaunchResult.Success -> {
-                            Toast.makeText(context, "Voice Assistant Launched", Toast.LENGTH_SHORT).show()
-                        }
+                        is AssistantLaunchResult.Success -> Unit
                         is AssistantLaunchResult.NoAssistantConfigured -> {
                             Toast.makeText(
                                 context,
@@ -200,53 +191,68 @@ fun HomeScreen(
             )
         }
 
-        // Section 5: Live Event Log Header
         item {
-            SectionTitle(
-                title = "AirPods Live Event Log",
-                subtitle = "Real-time hardware key events received by Android",
-                trailingContent = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(100.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
+            OutlinedButton(
+                onClick = { showEventLog = !showEventLog },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(if (showEventLog) "Hide event log" else "Show event log")
+                Spacer(modifier = Modifier.width(8.dp))
+                Icon(
+                    if (showEventLog) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+                    contentDescription = null
+                )
+            }
+        }
+
+        if (showEventLog) {
+            item {
+                SectionTitle(
+                    title = "AirPods Live Event Log",
+                    subtitle = "Real-time hardware key events received by Android",
+                    trailingContent = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = "${eventLogs.size} events",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                            )
-                        }
-                        if (eventLogs.isNotEmpty()) {
-                            IconButton(
-                                onClick = { MediaEventBus.clearEvents() },
-                                modifier = Modifier.size(32.dp)
+                            Surface(
+                                shape = RoundedCornerShape(100.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer
                             ) {
-                                Icon(
-                                    Icons.Default.DeleteOutline,
-                                    contentDescription = "Clear Log",
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
+                                Text(
+                                    text = "${eventLogs.size} events",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                 )
+                            }
+                            if (eventLogs.isNotEmpty()) {
+                                IconButton(
+                                    onClick = { MediaEventBus.clearEvents() },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.DeleteOutline,
+                                        contentDescription = "Clear Log",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
                             }
                         }
                     }
-                }
-            )
-        }
-
-        // Section 6: Log Items or Empty Placeholder
-        if (eventLogs.isEmpty()) {
-            item {
-                EmptyLogPlaceholder()
+                )
             }
-        } else {
-            items(eventLogs, key = { it.id }) { event ->
-                PolishedEventLogItem(event = event)
+
+            // Section 6: Log Items or Empty Placeholder
+            if (eventLogs.isEmpty()) {
+                item {
+                    EmptyLogPlaceholder()
+                }
+            } else {
+                items(eventLogs, key = { it.id }) { event ->
+                    PolishedEventLogItem(event = event)
+                }
             }
         }
     }
@@ -335,13 +341,13 @@ fun HeroDeviceStatusCard(
             ) {
                 IconButton(
                     onClick = onPreviewPopup,
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.BatteryChargingFull,
-                        contentDescription = "Preview Connection Popup",
+                        contentDescription = "Preview battery popup",
                         modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.tertiary
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 
@@ -350,7 +356,7 @@ fun HeroDeviceStatusCard(
                         isRotating = true
                         onRefresh()
                     },
-                    modifier = Modifier.size(36.dp)
+                    modifier = Modifier.size(48.dp)
                 ) {
                     Icon(
                         Icons.Default.Refresh,
@@ -420,98 +426,21 @@ fun HeroDeviceStatusCard(
                 Icon(
                     Icons.Default.Info,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.outline,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(16.dp)
                 )
                 Text(
-                    text = "AirPods are paired in memory. Open case and put in ears to connect.",
+                    text = "Open the case and put in your AirPods to reconnect.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         } else {
             Text(
                 text = "Turn on Bluetooth and pair your AirPods in system settings.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-    }
-}
-
-@Composable
-fun AccessibilityBanner(
-    context: Context,
-    onOpenSettings: () -> Unit
-) {
-    val isEnabled = AirAccessibilityService.isAccessibilityServiceEnabled(context)
-
-    M3Card(
-        containerColor = if (isEnabled) {
-            MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.35f)
-        } else {
-            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
-        },
-        border = BorderStroke(
-            1.dp,
-            if (isEnabled) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
-            else MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)
-        )
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = if (isEnabled) MaterialTheme.colorScheme.tertiary.copy(alpha = 0.2f)
-                else MaterialTheme.colorScheme.secondary.copy(alpha = 0.2f),
-                modifier = Modifier.size(42.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (isEnabled) Icons.Default.CheckCircle else Icons.Default.Bolt,
-                        contentDescription = null,
-                        tint = if (isEnabled) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.secondary,
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = if (isEnabled) "Key Interceptor Active" else "Spotify / Music Coexistence",
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = if (isEnabled) {
-                        "Double-tap will trigger Gemini without Spotify changing tracks."
-                    } else {
-                        "Enable AirAssistant in Accessibility to intercept gestures while music is playing."
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            if (!isEnabled) {
-                Spacer(modifier = Modifier.width(10.dp))
-                Button(
-                    onClick = onOpenSettings,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.secondary
-                    ),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Text("Enable", fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-            }
         }
     }
 }
@@ -535,15 +464,16 @@ fun ServiceAndGestureCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Background Assistant Service",
+                    text = "Background Assistant",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = if (isServiceRunning) "Running — intercepting Bluetooth controls" else "Paused — gestures inactive",
+                    text = if (isServiceRunning) "Listening for AirPods gestures" else "Off · Turn on to use gestures",
                     style = MaterialTheme.typography.bodySmall,
-                    color = if (isServiceRunning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.outline
+                    color = if (isServiceRunning) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             Switch(
@@ -551,7 +481,10 @@ fun ServiceAndGestureCard(
                 onCheckedChange = onToggleService,
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                    checkedTrackColor = MaterialTheme.colorScheme.primary
+                    checkedTrackColor = MaterialTheme.colorScheme.primary,
+                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    uncheckedBorderColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             )
         }
@@ -642,8 +575,8 @@ fun AssistantHeroCard(
 ) {
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -653,14 +586,14 @@ fun AssistantHeroCard(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "Test Assistant Trigger",
+                    text = "Voice assistant",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Instantly summon Google Gemini / Assistant to verify audio",
+                    text = "Open Gemini or your default assistant.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -677,7 +610,7 @@ fun AssistantHeroCard(
             ) {
                 Icon(Icons.Default.Mic, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(modifier = Modifier.width(6.dp))
-                Text("Test Now", fontWeight = FontWeight.Bold)
+                Text("Open", fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -780,21 +713,21 @@ fun EmptyLogPlaceholder() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 24.dp),
+                .padding(vertical = 8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.size(60.dp)
+                modifier = Modifier.size(40.dp)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Default.Headphones,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                        modifier = Modifier.size(32.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(22.dp)
                     )
                 }
             }
